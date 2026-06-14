@@ -55,7 +55,7 @@ INDEX_FILE = os.path.join(FRONTEND_DIR, "index.html")
 class ClassifyRequest(BaseModel):
     """Settings sent from the web UI when user clicks Run."""
 
-    max_emails: int = Field(default=50, ge=1, le=200)
+    max_emails: int = Field(default=1000, ge=1, le=1000)
     days: Optional[int] = Field(default=30, description="7, 30, or null for all time")
     use_ai: bool = True
     auto_label: bool = False
