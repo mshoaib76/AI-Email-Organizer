@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Classification Agent</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Fallback styles if CSS file fails to load -->
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1419; color: #e8edf4; margin: 0; }
+    .offline-banner { background: #ef4444; color: white; padding: 12px 20px; text-align: center; font-weight: 600; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Shows if backend is not running -->
+  <div id="offline-banner" class="offline-banner hidden">
+    ⚠️ Backend not running! Open terminal → cd email_agent → python web_app.py → then open http://127.0.0.1:8000
+  </div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon">📧</span>
+        <div>
+          <h1>Email Agent</h1>
+          <p>Gemini-powered Gmail classifier</p>
+        </div>
+      </div>
+
+      <!-- Step 1: Gmail Connect -->
+      <section class="connect-section">
+        <h2 class="section-title">Step 1 — Connect Gmail</h2>
+        <p class="help-text">Click below. A browser window opens → login with Google → Allow access.</p>
+
+        <button type="button" id="connect-gmail-btn" class="btn btn-gmail">
+          🔗 Connect Gmail Account
+        </button>
+        <p id="connect-message" class="connect-message"></p>
+      </section>
+
+      <!-- Setup status -->
+      <div id="status-panel" class="status-panel">
+        <div class="status-row"><span>📄 credentials.json</span><span id="st-creds" class="badge">—</span></div>
+        <div class="status-row"><span>🔑 Gmail login (token)</span><span id="st-token" class="badge">—</span></div>
+        <div class="status-row"><span>🤖 Gemini API key</span><span id="st-gemini" class="badge">—</span></div>
+      </div>
+
+      <!-- Step 2: Run -->
+      <section class="connect-section">
+        <h2 class="section-title">Step 2 — Classify Emails</h2>
+
+        <form id="settings-form" class="settings-form">
+          <label>
+            Emails to fetch
+            <input type="number" id="max-emails" min="1" max="200" value="50" />
+          </label>
+
+          <label>
+            Date filter
+            <select id="days-filter">
+              <option value="7">Last 7 days</option>
+              <option value="30" selected>Last 30 days</option>
+              <option value="all">All time</option>
+            </select>
+          </label>
+
+          <label class="checkbox">
+            <input type="checkbox" id="use-ai" checked />
+            Use Gemini AI classification
+          </label>
+
+          <label class="checkbox">
+            <input type="checkbox" id="auto-label" />
+            Auto-label in Gmail
+          </label>
+
+          <button type="submit" id="run-btn" class="btn btn-primary" disabled>
+            ▶ Run Classification
+          </button>
+          <p class="help-text run-hint" id="run-hint">Connect Gmail first to enable this button.</p>
+        </form>
+      </section>
+
+      <div id="progress-panel" class="progress-panel hidden">
+        <p id="progress-message">Starting...</p>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <span id="progress-text" class="progress-text">0%</span>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="save-btn" class="btn btn-secondary" disabled>💾 Export CSV / JSON</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main-header">
+        <h2>📊 Dashboard</h2>
+        <div class="filters">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="urgent">🚨 Urgent</button>
+          <select id="category-filter">
+            <option value="">All categories</option>
+          </select>
+        </div>
+      </header>
+
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total emails</span>
+          <span class="stat-value" id="stat-total">0</span>
+        </div>
+        <div class="stat-card urgent-card">
+          <span class="stat-label">Urgent</span>
+          <span class="stat-value" id="stat-urgent">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Categories</span>
+          <span class="stat-value" id="stat-categories">0</span>
+        </div>
+      </section>
+
+      <div class="content-grid">
+        <section class="panel emails-panel">
+          <h3>📬 Classified Emails</h3>
+          <div class="table-wrap">
+            <table id="email-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Category</th>
+                  <th>Sender</th>
+                  <th>Subject</th>
+                  <th>Confidence</th>
+                  <th>Urgent</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="email-body">
+                <tr class="empty-row">
+                  <td colspan="7">Connect Gmail → Run Classification to see emails here.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="side-panels">
+          <section class="panel">
+            <h3>🚨 Priority Inbox</h3>
+            <ul id="priority-list" class="priority-list">
+              <li class="muted">No urgent emails yet.</li>
+            </ul>
+          </section>
+
+          <section class="panel">
+            <h3>📊 Category Chart</h3>
+            <div id="chart-area" class="chart-area">
+              <p class="muted">Stats appear after classification.</p>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h3>📅 Daily Report</h3>
+            <div id="daily-report" class="daily-report">
+              <p class="muted">Today's breakdown will show here.</p>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="modal-close" class="modal-close">✕</button>
+      <h3 id="modal-subject">Subject</h3>
+      <p id="modal-meta" class="modal-meta"></p>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
